@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MDA AU Action Plan Tracker</title>
+<style>
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #eeede8;
+    --text-primary: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-tertiary: #888780;
+    --border-light: rgba(0,0,0,0.12);
+    --border-mid: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #2a2a28;
+      --bg-tertiary: #333330;
+      --text-primary: #f0ede8;
+      --text-secondary: #a8a59e;
+      --text-tertiary: #6e6d69;
+      --border-light: rgba(255,255,255,0.1);
+      --border-mid: rgba(255,255,255,0.2);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg-tertiary); color: var(--text-primary); min-height: 100vh; }
+  .page { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+  .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px; }
+  .header-left h1 { font-size: 20px; font-weight: 500; color: var(--text-primary); }
+  .header-left p { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; padding-top: 4px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-secondary); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .dot-ns { background: #B4B2A9; }
+  .dot-ip { background: #FAC775; }
+  .dot-done { background: #97C459; }
+
+  .group { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); margin-bottom: 1rem; overflow: hidden; }
+  .group-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; cursor: pointer; user-select: none; background: var(--bg-secondary); }
+  .group-title { font-size: 14px; font-weight: 500; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+  .group-badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 400; }
+  .badge-cost        { background: #FAEEDA; color: #633806; }
+  .badge-revenue     { background: #E1F5EE; color: #085041; }
+  .badge-structure   { background: #E6F1FB; color: #0C447C; }
+  .badge-bizdev      { background: #EEEDFE; color: #3C3489; }
+  .badge-ops         { background: #FAECE7; color: #712B13; }
+  .badge-contingency { background: #FCEBEB; color: #791F1F; }
+  .badge-morale      { background: #FBEAF0; color: #72243E; }
+  .group-right { display: flex; align-items: center; gap: 12px; }
+  .progress-bar { width: 80px; height: 6px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; background: #97C459; transition: width 0.3s; }
+  .progress-text { font-size: 11px; color: var(--text-secondary); min-width: 28px; text-align: right; }
+  .chevron { font-size: 12px; color: var(--text-tertiary); transition: transform 0.2s; display: inline-block; }
+  .chevron.open { transform: rotate(180deg); }
+  .group-body { display: none; overflow-x: auto; }
+  .group-body.open { display: block; }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 600px; }
+  th { font-size: 11px; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 12px; text-align: left; border-bottom: 0.5px solid var(--border-light); white-space: nowrap; }
+  td { padding: 9px 12px; font-size: 13px; color: var(--text-primary); border-bottom: 0.5px solid var(--border-light); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-secondary); }
+  .col-task   { width: 30%; }
+  .col-owner  { width: 15%; }
+  .col-due    { width: 16%; }
+  .col-status { width: 18%; }
+  .col-notes  { width: 21%; }
+
+  select.status-sel { font-size: 12px; padding: 3px 6px; border-radius: 6px; border: 0.5px solid var(--border-mid); background: var(--bg-primary); color: var(--text-primary); cursor: pointer; width: 100%; }
+  select.status-sel.ns   { background: #F1EFE8; color: #5F5E5A; border-color: #B4B2A9; }
+  select.status-sel.ip   { background: #FAEEDA; color: #633806; border-color: #FAC775; }
+  select.status-sel.done { background: #EAF3DE; color: #3B6D11; border-color: #97C459; }
+
+  input.inline-in { font-size: 12px; padding: 3px 6px; border-radius: 6px; border: 0.5px solid transparent; background: transparent; color: var(--text-secondary); width: 100%; transition: border-color 0.15s, background 0.15s; font-family: var(--font); }
+  input.inline-in:hover { border-color: var(--border-light); background: var(--bg-secondary); }
+  input.inline-in:focus { outline: none; border-color: var(--border-mid); background: var(--bg-primary); color: var(--text-primary); }
+
+  input[type="date"].date-in { font-size: 11px; padding: 2px 5px; border-radius: 6px; border: 0.5px solid transparent; background: transparent; color: var(--text-secondary); width: 100%; cursor: pointer; transition: border-color 0.15s, background 0.15s; font-family: var(--font); }
+  input[type="date"].date-in:hover { border-color: var(--border-light); background: var(--bg-secondary); }
+  input[type="date"].date-in:focus { outline: none; border-color: var(--border-mid); background: var(--bg-primary); }
+  input[type="date"].date-in.soon    { background: #FAEEDA; color: #633806; border-color: #FAC775; }
+  input[type="date"].date-in.overdue { background: #FCEBEB; color: #791F1F; border-color: #F09595; }
+
+  .footer { font-size: 11px; color: var(--text-tertiary); padding: 4px 0; text-align: right; min-height: 20px; }
+
+  .storage-note { background: var(--bg-secondary); border: 0.5px solid var(--border-light); border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 1.5rem; font-size: 12px; color: var(--text-secondary); }
+  .storage-note strong { color: var(--text-primary); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div class="header-left">
+      <h1>MDA AU action plan tracker</h1>
+      <p>Mm 001 — Planning for a sustainable future &nbsp;·&nbsp; All changes are saved locally in your browser</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="dot dot-ns"></div>Not started</div>
+      <div class="legend-item"><div class="dot dot-ip"></div>In progress</div>
+      <div class="legend-item"><div class="dot dot-done"></div>Complete</div>
+    </div>
+  </div>
+
+  <div class="storage-note">
+    <strong>Note on data storage:</strong> This standalone file saves progress in your browser's local storage.
+    If you deploy this as a Teams tab or shared web page, consider connecting it to a shared backend (e.g. SharePoint list, Azure Table Storage, or a simple JSON API) so all team members see the same data.
+    See the deployment guide at the bottom of this page.
+  </div>
+
+  <div id="tracker-root"></div>
+  <div class="footer" id="save-msg"></div>
+
+  <details style="margin-top:2rem;border:0.5px solid var(--border-light);border-radius:var(--radius-md);padding:12px 16px;background:var(--bg-secondary)">
+    <summary style="cursor:pointer;font-size:13px;font-weight:500;color:var(--text-primary)">Deployment guide — adding this to Microsoft Teams</summary>
+    <div style="margin-top:12px;font-size:13px;color:var(--text-secondary);line-height:1.7">
+      <p style="margin-bottom:8px"><strong style="color:var(--text-primary)">Option 1 — Website tab (simplest)</strong></p>
+      <p style="margin-bottom:4px">1. Upload this HTML file to a web server or SharePoint site (e.g. a SharePoint Site Assets library).</p>
+      <p style="margin-bottom:4px">2. Copy the public URL of the uploaded file.</p>
+      <p style="margin-bottom:4px">3. In your Teams channel, click the <strong style="color:var(--text-primary)">+</strong> button to add a tab.</p>
+      <p style="margin-bottom:4px">4. Search for and select <strong style="color:var(--text-primary)">Website</strong>.</p>
+      <p style="margin-bottom:16px">5. Paste your URL and name the tab (e.g. "Action Tracker").</p>
+
+      <p style="margin-bottom:8px"><strong style="color:var(--text-primary)">Option 2 — SharePoint page embed</strong></p>
+      <p style="margin-bottom:4px">1. Upload this file to a SharePoint document library.</p>
+      <p style="margin-bottom:4px">2. Create or edit a SharePoint page and add an <strong style="color:var(--text-primary)">Embed</strong> web part.</p>
+      <p style="margin-bottom:16px">3. Add that SharePoint page as a Teams tab using the SharePoint tab type.</p>
+
+      <p style="margin-bottom:8px"><strong style="color:var(--text-primary)">Making data shared across team members</strong></p>
+      <p style="margin-bottom:4px">As a standalone file, progress is saved to each user's own browser (localStorage). To share live status across the team, the simplest upgrade is to replace the <code style="font-size:11px;background:var(--bg-tertiary);padding:1px 4px;border-radius:4px">save()</code> and <code style="font-size:11px;background:var(--bg-tertiary);padding:1px 4px;border-radius:4px">load()</code> functions in the script with calls to a SharePoint list REST API, Azure Table Storage, or any JSON endpoint your organisation can host.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+const STORAGE_KEY = 'mda-au-action-tracker-v1';
+
+const GROUPS = [
+  {id:"cost",label:"Cost actions",badge:"badge-cost",badgeText:"Cost",tasks:[
+    {id:"c1",task:"Make operations manager role redundant",owner:"Christophe",due:"2026-05-31"},
+    {id:"c2",task:"Freeze salary increases — Associates and above",owner:"Christophe",due:"2026-05-31"},
+    {id:"c3",task:"Freeze recruitment",owner:"Christophe",due:"2026-05-31"},
+    {id:"c4",task:"Minimise non-essential expenditure (travel, conferences)",owner:"Christophe",due:"2026-05-31"},
+    {id:"c5",task:"Define contingency plan steps and financial triggers",owner:"Christophe",due:"2026-06-30"},
+  ]},
+  {id:"revenue",label:"Revenue & profit",badge:"badge-revenue",badgeText:"Revenue",tasks:[
+    {id:"r1",task:"Define management structure — empower distributed decision making",owner:"Christophe",due:"2026-05-31"},
+    {id:"r2",task:"Assign sector leads for strategic BD and marketing",owner:"Christophe",due:"2026-05-31"},
+    {id:"r3",task:"Tighten opportunity response process — release scoping guide",owner:"Sector leads",due:"2026-06-30"},
+    {id:"r4",task:"Organise business development training",owner:"Training Lead",due:"2026-06-30"},
+    {id:"r5",task:"Review charge-out rates and value-based pricing",owner:"Joanna de Kleuver",due:"2026-06-30"},
+    {id:"r6",task:"Reset utilisation targets — align AU/NZ",owner:"Christophe",due:"2026-06-30"},
+  ]},
+  {id:"structure",label:"Structural changes",badge:"badge-structure",badgeText:"Structure",tasks:[
+    {id:"s1",task:"Implement endorsed RACI — finalise position descriptions",owner:"Christophe",due:"2026-06-30"},
+    {id:"s2",task:"Review and realign business support structure",owner:"Christophe",due:"2026-06-30"},
+    {id:"s3",task:"Appoint top management per ISO 9001/45001 requirements",owner:"Christophe",due:"2026-06-30"},
+    {id:"s4",task:"Establish discipline lead roles (building & environmental)",owner:"Christophe",due:"2026-06-30"},
+  ]},
+  {id:"bizdev",label:"Business development & marketing",badge:"badge-bizdev",badgeText:"Biz dev",tasks:[
+    {id:"b1",task:"Release scoping guide",owner:"Sector leads",due:"2026-05-31"},
+    {id:"b2",task:"Sector leads develop business plans and KPIs",owner:"Sector leads",due:"2026-06-30"},
+    {id:"b3",task:"Provide BD upskill training",owner:"Lachlan Deen",due:"2026-06-30"},
+    {id:"b4",task:"Develop new work stream(s)",owner:"Sector leads",due:"2027-06-30"},
+    {id:"b5",task:"Develop new partnerships (multidisciplinary firms, equipment suppliers)",owner:"Sector leads",due:"2027-06-30"},
+  ]},
+  {id:"ops",label:"Business operations",badge:"badge-ops",badgeText:"Operations",tasks:[
+    {id:"o1",task:"Implement DocuSign for contracts",owner:"Ben Wilson",due:"2026-06-30"},
+    {id:"o2",task:"Implement AI contract review process",owner:"Ben Wilson",due:"2026-06-30"},
+    {id:"o3",task:"Provide project management training",owner:"Lachlan Deen",due:"2026-06-30"},
+    {id:"o4",task:"Explore secondment(s) to NZ",owner:"Christophe",due:"2027-06-30"},
+    {id:"o5",task:"Explore low-utilisation equipment rental",owner:"Matt Johnston",due:"2027-06-30"},
+    {id:"o6",task:"Explore listening room rental (content creators etc.)",owner:"Matt Johnston",due:"2027-06-30"},
+    {id:"o7",task:"Explore sector-based project team structure",owner:"Christophe",due:"2027-06-30"},
+    {id:"o8",task:"Explore controlled AI efficiencies",owner:"Ben Wilson",due:"2027-06-30"},
+    {id:"o9",task:"Explore outsourcing of non-core modelling activities",owner:"Christophe",due:"2027-06-30"},
+    {id:"o10",task:"Explore company-wide bonus scheme",owner:"Christophe",due:"2027-06-30"},
+  ]},
+  {id:"contingency",label:"Contingency planning",badge:"badge-contingency",badgeText:"Contingency",tasks:[
+    {id:"ct1",task:"Map out contingency triggers and staff cost reduction options",owner:"Christophe",due:"2026-06-30"},
+    {id:"ct2",task:"Submit contingency plan to Board for endorsement",owner:"Christophe",due:"2026-06-30"},
+    {id:"ct3",task:"Revisit monthly vs business performance in FY27",owner:"Christophe",due:"2027-06-30"},
+  ]},
+  {id:"morale",label:"Staff morale & wellbeing",badge:"badge-morale",badgeText:"People",tasks:[
+    {id:"m1",task:"Analyse AU staff survey with external specialist post-conference",owner:"Gillian Lee",due:"2026-05-31"},
+    {id:"m2",task:"Develop workplace improvement initiatives — all offices",owner:"Gillian Lee",due:"2026-06-30"},
+    {id:"m3",task:"Achieve staff engagement target of 80%",owner:"Christophe",due:"2027-06-30"},
+  ]},
+];
+
+let state = {};
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) state = JSON.parse(raw);
+  } catch(e){ state = {}; }
+}
+
+function saveState(){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const msg = document.getElementById('save-msg');
+    msg.textContent = 'Saved ✓';
+    setTimeout(()=>{ msg.textContent=''; }, 2000);
+  } catch(e){
+    document.getElementById('save-msg').textContent = 'Could not save — localStorage unavailable';
+  }
+}
+
+function dueCls(dateStr){
+  if(!dateStr) return '';
+  const d = new Date(dateStr); d.setHours(0,0,0,0);
+  const diff = (d - TODAY) / 86400000;
+  if(diff < -2) return 'overdue';
+  if(diff <= 7) return 'soon';
+  return '';
+}
+
+function esc(str){ return (str||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+function getVal(tid, field, def){
+  return (state[tid] && state[tid][field] !== undefined) ? state[tid][field] : def;
+}
+
+function taskRow(t){
+  const status = getVal(t.id,'status','ns');
+  const notes  = getVal(t.id,'notes','');
+  const owner  = getVal(t.id,'owner', t.owner);
+  const due    = getVal(t.id,'due',   t.due);
+  const cls    = dueCls(due);
+  return `<tr>
+    <td class="col-task">${esc(t.task)}</td>
+    <td class="col-owner">
+      <input class="inline-in" type="text" value="${esc(owner)}" placeholder="Assign owner…"
+        onchange="setField('${t.id}','owner',this.value)" />
+    </td>
+    <td class="col-due">
+      <input class="date-in ${cls}" type="date" value="${esc(due)}"
+        onchange="setField('${t.id}','due',this.value);refreshDue('${t.id}',this)" />
+    </td>
+    <td class="col-status">
+      <select class="status-sel ${status}" onchange="setStatus('${t.id}',this)">
+        <option value="ns" ${status==='ns'?'selected':''}>Not started</option>
+        <option value="ip" ${status==='ip'?'selected':''}>In progress</option>
+        <option value="done" ${status==='done'?'selected':''}>Complete</option>
+      </select>
+    </td>
+    <td class="col-notes">
+      <input class="inline-in" type="text" value="${esc(notes)}" placeholder="Add note…"
+        onchange="setField('${t.id}','notes',this.value)" />
+    </td>
+  </tr>`;
+}
+
+function groupProgress(gid){
+  const g = GROUPS.find(x=>x.id===gid);
+  const total = g.tasks.length;
+  const done = g.tasks.filter(t=>getVal(t.id,'status','ns')==='done').length;
+  return {done, total, pct: Math.round(done/total*100)};
+}
+
+function renderAll(){
+  const root = document.getElementById('tracker-root');
+  root.innerHTML = '';
+  GROUPS.forEach(g => {
+    const {done,total,pct} = groupProgress(g.id);
+    const div = document.createElement('div');
+    div.className = 'group';
+    div.innerHTML = `
+      <div class="group-header" onclick="toggleGroup('${g.id}')">
+        <div class="group-title">
+          <span class="group-badge ${g.badge}">${g.badgeText}</span>${g.label}
+        </div>
+        <div class="group-right">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress-bar"><div class="progress-fill" id="pf-${g.id}" style="width:${pct}%"></div></div>
+            <span class="progress-text" id="pt-${g.id}">${done}/${total}</span>
+          </div>
+          <span class="chevron open" id="chev-${g.id}">▼</span>
+        </div>
+      </div>
+      <div class="group-body open" id="body-${g.id}">
+        <table>
+          <thead><tr>
+            <th class="col-task">Action</th>
+            <th class="col-owner">Owner</th>
+            <th class="col-due">Due date</th>
+            <th class="col-status">Status</th>
+            <th class="col-notes">Notes</th>
+          </tr></thead>
+          <tbody>${g.tasks.map(taskRow).join('')}</tbody>
+        </table>
+      </div>`;
+    root.appendChild(div);
+  });
+}
+
+function toggleGroup(id){
+  document.getElementById('body-'+id).classList.toggle('open');
+  document.getElementById('chev-'+id).classList.toggle('open');
+}
+
+function refreshDue(tid, input){
+  input.className = 'date-in ' + dueCls(input.value);
+}
+
+function setStatus(id, sel){
+  state[id] = state[id]||{};
+  state[id].status = sel.value;
+  sel.className = 'status-sel '+sel.value;
+  const g = GROUPS.find(g=>g.tasks.some(t=>t.id===id));
+  if(g){
+    const {done,total,pct} = groupProgress(g.id);
+    document.getElementById('pf-'+g.id).style.width = pct+'%';
+    document.getElementById('pt-'+g.id).textContent = done+'/'+total;
+  }
+  saveState();
+}
+
+function setField(id, field, val){
+  state[id] = state[id]||{};
+  state[id][field] = val;
+  saveState();
+}
+
+loadState();
+renderAll();
+</script>
+</body>
+</html>
